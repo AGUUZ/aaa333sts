@@ -8,6 +8,9 @@ on:
       - package.json
       - .github/workflows/build.yml
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-22.04
@@ -33,24 +36,28 @@ jobs:
             libpango1.0-dev \
             libjpeg-dev \
             libgif-dev \
-            librsvg2-dev
+            librsvg2-dev \
+            zip
 
       - name: Install Node Dependencies
-        run: |
-          npm install --no-audit --no-fund
+        run: npm install --no-audit --no-fund
 
       - name: Test Native Modules
         run: |
           node -e "require('canvas'); console.log('Canvas OK')"
           node -e "require('better-sqlite3'); console.log('SQLite OK')"
 
-      - name: Upload Dependencies
-        uses: actions/upload-artifact@v4
+      - name: Package Dependencies
+        run: |
+          zip -qr linux-node18-dependencies.zip \
+            node_modules package.json package-lock.json
+
+      - name: Publish Dependencies
+        uses: softprops/action-gh-release@v2
         with:
-          name: linux-node18-dependencies
-          path: |
-            node_modules/
-            package.json
-            package-lock.json
-          retention-days: 7
-          compression-level: 1
+          tag_name: deps-node18
+          name: Linux Node 18 Dependencies
+          files: linux-node18-dependencies.zip
+          overwrite_files: true
+          prerelease: true
+          make_latest: false
